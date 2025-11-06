@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>biology</title>
+  <style>
+    /* === BASIC STYLES === */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { 
+      font-family: 'Segoe UI', sans-serif; 
+      background: #f5f5f5; 
+      color: #333; 
+      transition: all 0.3s; 
+      position: relative; 
+      min-height: 100vh;
+    }
+    .hidden { display: none !important; }
+    .disabled { opacity: 0.5; pointer-events: none; }
+
+    /* === LAYOUT === */
+    #intro, #video-page, #admin-panel { 
+      padding: 20px; 
+      max-width: 900px; 
+      margin: 0 auto; 
+    }
+    #intro { text-align: center; }
+    #video-page { display: flex; flex-direction: column; align-items: center; }
+    #admin-panel { 
+      display: none; 
+      flex-direction: column; 
+      gap: 15px; 
+      background: #fff; 
+      padding: 25px; 
+      border-radius: 12px; 
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+    }
+
+    /* === VIDEO PLAYER === */
+    #youtubeVideo { 
+      width: 100%; 
+      max-width: 800px; 
+      height: 450px; 
+      border: none; 
+      border-radius: 12px; 
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
+    }
+
+    /* === PDF DOWNLOAD BUTTON === */
+    #pdfDownloadBtn {
+      margin-top: 10px;
+      background: #d32f2f;
+      padding: 10px 20px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: fit-content;
+      align-self: center;
+      border: none;
+      border-radius: 8px;
+      color: white;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    #pdfDownloadBtn:hover { background: #b71c1c; }
+    #pdfDownloadBtn svg { width: 18px; height: 18px; }
+
+    /* === NO VIDEO MESSAGE === */
+    #noVideoMessage {
+      text-align: center; 
+      padding: 30px 20px; 
+      font-size: 1.1rem; 
+      color: #d32f2f;
+      background: #ffebee; 
+      border-radius: 12px; 
+      margin: 20px 0; 
+      border: 1px solid #ffcdd2; 
+      max-width: 800px;
+    }
+    #noVideoMessage strong { display: block; font-size: 1.3rem; margin-bottom: 8px; }
+    #noVideoMessage small { color: #c62828; }
+
+    /* === BUTTONS === */
+    button { 
+      padding: 10px 16px; 
+      margin: 5px; 
+      border: none; 
+      border-radius: 8px; 
+      background: #1976d2; 
+      color: white; 
+      cursor: pointer; 
+      font-weight: 500; 
+      transition: 0.3s; 
+    }
+    button:hover { background: #1565c0; transform: translateY(-1px); }
+    button:disabled { background: #999; cursor: not-allowed; }
+
+    /* === INPUTS === */
+    input[type="text"], input[type="password"], select {
+      padding: 10px; 
+      border: 1px solid #ddd; 
+      border-radius: 8px; 
+      width: 100%; 
+      margin: 5px 0;
+    }
+
+    /* === PUBLIC FOLDER SELECT === */
+    #publicFolderSelect {
+      width: 100%;
+      max-width: 800px;
+      padding: 12px;
+      margin: 15px auto;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 16px;
+      background: #fff;
+      color: #333;
+      display: block !important;
+    }
+
+    /* === VIDEO LIST === */
+    #videoList, #publicVideoList { 
+      margin-top: 10px; 
+      max-height: 300px; 
+      overflow-y: auto; 
+      border: 1px solid #ddd; 
+      border-radius: 8px; 
+      background: #fff; 
+      width: 100%; 
+      max-width: 800px; 
+      margin: 0 auto 15px; 
+    }
+    .video-list-item, .public-video-item {
+      display: flex; 
+      align-items: center; 
+      padding: 8px; 
+      border-bottom: 1px solid #eee; 
+      cursor: pointer; 
+      transition: 0.2s;
+    }
+    .video-list-item:hover, .public-video-item:hover { background: #f0f0f0; }
+    .video-list-item.selected, .public-video-item.selected { 
+      background: #e3f2fd; 
+      font-weight: bold; 
+    }
+    .video-thumb { 
+      width: 80px; 
+      height: 45px; 
+      object-fit: cover; 
+      border-radius: 4px; 
+      margin-right: 10px; 
+    }
+
+    /* === ADMIN BUTTONS IN LIST === */
+    .admin-action-btn {
+      background: #d32f2f; 
+      padding: 4px 8px; 
+      font-size: 0.7rem; 
+      margin-left: 5px;
+      border-radius: 6px; 
+      min-width: 40px;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    .admin-action-btn.edit { background: #1976d2; }
+    .admin-action-btn:hover { opacity: 0.9; transform: scale(1.05); }
+
+    /* === PLAY BUTTON IN LIST === */
+    .public-video-item button {
+      background: #1976d2; 
+      color: white; 
+      border: none; 
+      border-radius: 50%; 
+      width: 32px; 
+      height: 32px; 
+      display: flex; 
+      align-items: center; 
+      justify-content: center;
+      cursor: pointer; 
+      margin-right: 10px; 
+      transition: 0.3s; 
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    .public-video-item button:hover { 
+      background: #1565c0 !important; 
+      transform: scale(1.1); 
+    }
+
+    /* === SETTINGS BUTTON (Top Right) === */
+    #settingsBtn {
+      position: fixed; 
+      top: 15px; 
+      right: 15px; 
+      width: 40px; 
+      height: 40px; 
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 50%; 
+      display: flex; 
+      align-items: center; 
+      justify-content: center;
+      cursor: pointer; 
+      z-index: 1000; 
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2); 
+      transition: all 0.3s ease;
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    #settingsBtn:hover {
+      background: rgba(255, 255, 255, 0.4);
+      transform: scale(1.1);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    #settingsBtn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+    }
+
+    /* === SETTINGS PANEL === */
+    #settingsPanel {
+      position: fixed; 
+      top: 65px; 
+      right: 15px; 
+      background: #fff; 
+      border-radius: 12px;
+      padding: 15px; 
+      width: 200px; 
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15); 
+      z-index: 999;
+      border: 1px solid #ddd; 
+      backdrop-filter: blur(10px);
+    }
+
+    /* === CONTACT ADMIN BUTTON === */
+    .contact-admin-btn, .telegram-support {
+      display: flex; 
+      align-items: center; 
+      gap: 8px; 
+      cursor: pointer; 
+      padding: 8px 0;
+      transition: all 0.3s ease; 
+      font-size: 14px; 
+      color: #0088cc;
+    }
+    .contact-admin-btn:hover, .telegram-support:hover { 
+      opacity: 0.8; 
+      transform: translateX(3px); 
+    }
+    .contact-admin-btn svg, .telegram-support svg { 
+      width: 20px; 
+      height: 20px; 
+      fill: #0088cc; 
+    }
+
+    /* === FULLSCREEN BUTTONS === */
+    #fullscreenBtn, #videoFullscreenBtn, #backToHomeBtn {
+      display: flex; 
+      align-items: center; 
+      gap: 8px; 
+      margin-top: 15px; 
+      padding: 10px 16px;
+      background: #1976d2; 
+      color: white; 
+      border: none; 
+      border-radius: 8px; 
+      font-size: 14px;
+      font-weight: 500; 
+      cursor: pointer; 
+      transition: all 0.3s ease; 
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+    #fullscreenBtn:hover, #videoFullscreenBtn:hover, #backToHomeBtn:hover { 
+      background: #1565c0; 
+      transform: translateY(-1px); 
+    }
+
+    /* === SITE TITLE (ALL CAPS) === */
+    .site-title {
+      position: fixed;
+      bottom: 50px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #1976d2;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      z-index: 1000;
+      opacity: 0.9;
+      transition: all 0.3s ease;
+      pointer-events: none;
+    }
+
+    /* === WATERMARK (BOTTOM CENTER) === */
+    .watermark {
+      position: fixed;
+      bottom: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.85rem;
+      color: #777;
+      opacity: 0.7;
+      z-index: 1000;
+      transition: opacity 0.3s ease;
+    }
+    .watermark:hover { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <!-- SITE TITLE (ALL CAPS) -->
+  <div class="site-title">biology</div>
+
+  <!-- WATERMARK (BOTTOM CENTER) -->
+  <div class="watermark">Powered by anonymous team</div>
+
+  <!-- SETTINGS BUTTON -->
+  <div id="settingsBtn" title="Settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+    </svg>
+  </div>
+
+  <!-- SETTINGS PANEL -->
+  <div id="settingsPanel" class="hidden">
+    <div class="contact-admin-btn" onclick="window.open('http://t.me/MRSula2_bot', '_blank')">
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+      </svg>
+      <span>Contact Admin</span>
+    </div>
+
+    <div class="telegram-support" onclick="window.open('https://t.me/+7aOCd4O9TRRjYzQ1', '_blank')">
+      <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="120" cy="120" r="120" fill="#0088cc"/>
+        <path d="M54.5 102.8c25.4-10.5 42.4-17.4 50.9-20.8 24.2-9.6 29.2-11.2 32.5-11.2 0.7 0 2.3 0.2 3.3 1.1 0.8 0.7 1 1.7 1.1 2.4 0.1 0.7 0.2 2.3-0.2 3.6-3.7 12.4-19.6 74.4-27.6 98.5-3.4 10.3-10.1 13.8-16.6 14.1-14.3 0.7-26.7-9.4-41.4-18.3-22.9-13.8-35.9-22.3-36.7-31.2-0.9-10.1 1.5-14.8 11.2-23.8 10-9.3 61.6-38.2 82.9-51.2 2.5-1.5 4.8-2.3 6.6-3.1 1.5-0.7 2.6-1.1 3.6-1.1 0.8 0 1.1 0.2 1.5 0.7 0.3 0.4 0.5 1 0.3 1.5-0.2 0.7-0.7 2.3-1.1 3.3-5.9 14.1-17.7 42.4-24.3 61.6-2 7.3-4.1 8.7-5.9 8.9-2.3 0.2-6.6-1.5-9.9-2.6-4.8-1.7-10.8-3.7-17.4-6.2-7.7-2.9-13.8-4.4-19.1-7.4-5.3-3-5.5-5.1-0.2-8.1 5.1-2.9 11.4-6.6 17.1-9.9 6.2-3.6 12.3-7.3 18.3-10.9 6.6-4 12.6-7.4 17.1-9.9 4.5-2.5 8.4-4.6 11.4-5.9z" fill="white"/>
+      </svg>
+      <span>Telegram Support</span>
+    </div>
+  </div>
+
+  <!-- INTRO -->
+  <div id="intro">
+    <h1>YouTube Video Manager</h1>
+    <p>Login to manage videos or use the public player.</p>
+    <button onclick="showVideoPage()">Public Player</button>
+    <button id="adminLink" onclick="showAdmin()">Admin Panel</button>
+  </div>
+
+  <!-- VIDEO PAGE -->
+  <div id="video-page" class="hidden">
+    <select id="publicFolderSelect" onchange="loadPublicFolderVideos()">
+      <option value="">Select Video Folder</option>
+    </select>
+    <div id="publicVideoList" style="width:100%; max-width:800px; margin: 0 auto;"></div>
+    <iframe id="youtubeVideo" class="hidden" allow="fullscreen"></iframe>
+
+    <button id="pdfDownloadBtn" class="hidden" onclick="openPdfLink()">
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z" />
+      </svg>
+      Download PDF
+    </button>
+
+    <div id="noVideoMessage">
+      <strong>No video selected.</strong><br>
+      <small>Select a folder and play a video.</small>
+    </div>
+
+    <button id="videoFullscreenBtn" class="hidden" onclick="requestVideoFullscreen()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+      </svg>
+      Video Fullscreen
+    </button>
+
+    <button id="backToHomeBtn" class="hidden" onclick="backToHomePage()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+      </svg>
+      Back to Home
+    </button>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div id="admin-panel">
+    <h1>Admin Panel</h1>
+    <div id="userInfo"></div>
+    <button onclick="logout()" style="align-self: flex-start;">Logout</button>
+    <button onclick="backToSite()" style="align-self: flex-start;">Back to Site</button>
+
+    <input type="text" id="username" placeholder="Username" />
+    <input type="password" id="adminPassword" placeholder="Password" />
+    <button onclick="loginAdmin()">Login</button>
+    <div id="loginError" style="color:red;"></div>
+
+    <div id="adminControls" class="hidden">
+      <h2>Set Main Video</h2>
+      <input type="text" id="videoID" placeholder="YouTube Video ID (e.g., dQw4w9WgXcQ)" />
+      <button onclick="saveVideoID()">Save</button>
+      <p>Current ID: <span id="currentID">Not set</span></p>
+
+      <h2>Folder Management</h2>
+      <div id="folderCreateSection">
+        <input type="text" id="newFolderName" placeholder="New Folder Name" />
+        <button onclick="createFolder()">Create</button>
+      </div>
+      <select id="folderSelect" onchange="loadVideoList()">
+        <option value="">Select Folder</option>
+      </select>
+      <button id="deleteFolderBtn" onclick="deleteFolder()">Delete Folder</button>
+
+      <h2>Add Video to Folder</h2>
+      <div id="addVideoSection">
+        <input type="text" id="newVideoID" placeholder="YouTube Video ID" />
+        <input type="text" id="videoTitleInput" placeholder="Video Title (Optional)" />
+        <input type="url" id="pdfLinkInput" placeholder="PDF Download Link (Optional)" />
+        <button onclick="addVideoToFolder()">Add</button>
+      </div>
+
+      <h2>Search Videos</h2>
+      <input type="text" id="searchVideo" placeholder="Search by ID or Title" oninput="searchVideos()" />
+      <button onclick="toggleVideoList()">Toggle List</button>
+      <div id="videoList" class="hidden"></div>
+    </div>
+  </div>
+
+  <!-- SCRIPT -->
+  <script>
+    let currentUser = null;
+    let currentPdfLink = null;
+
+    const USERS = {
+      "mrsula": { pass: "sula123", role: "full" },
+      "editor": { pass: "edit456", role: "edit" },
+      "viewer": { pass: "view789", role: "view" }
+    };
+
+    // === SETTINGS PANEL ===
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsPanel = document.getElementById('settingsPanel');
+
+    settingsBtn.onclick = function(e) {
+      e.stopPropagation();
+      settingsPanel.classList.toggle('hidden');
+    };
+
+    document.addEventListener('click', function(e) {
+      if (!settingsPanel.contains(e.target) && !settingsBtn.contains(e.target)) {
+        settingsPanel.classList.add('hidden');
+      }
+    });
+
+    settingsPanel.onclick = function(e) {
+      e.stopPropagation();
+    };
+
+    // === CORE FUNCTIONS ===
+    function checkAutoLogin() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const user = urlParams.get('user');
+      const pass = urlParams.get('pass');
+      if (user && pass && USERS[user] && USERS[user].pass === pass) {
+        loginUser(user, USERS[user].role);
+        history.replaceState({}, document.title, window.location.pathname);
+      }
+    }
+
+    function loginUser(username, role) {
+      currentUser = { username, role };
+      document.getElementById('userInfo').textContent = `Logged in: ${username} (${role})`;
+      document.getElementById('admin-panel').style.display = 'flex';
+      document.getElementById('intro').classList.add('hidden');
+      document.getElementById('video-page').classList.add('hidden');
+      document.getElementById('adminLink').classList.add('hidden');
+      document.getElementById('adminControls').classList.remove('hidden');
+      document.querySelector('#admin-panel h1').style.display = 'none';
+      document.querySelectorAll('#admin-panel input[type="text"], #admin-panel input[type="password"]')[0].style.display = 'none';
+      document.querySelectorAll('#admin-panel input[type="text"], #admin-panel input[type="password"]')[1].style.display = 'none';
+      document.querySelector('#admin-panel button[onclick="loginAdmin()"]').style.display = 'none';
+      document.getElementById('loginError').textContent = '';
+      applyPermissions(role);
+      loadCurrentID();
+      loadFolderList();
+      loadVideoList();
+    }
+
+    function applyPermissions(role) {
+      const isFull = role === 'full';
+      const isEdit = isFull || role === 'edit';
+      document.getElementById('folderCreateSection').classList.toggle('disabled', !isFull);
+      document.getElementById('deleteFolderBtn').classList.toggle('disabled', !isFull);
+      document.getElementById('addVideoSection').classList.toggle('disabled', !isEdit);
+      document.getElementById('videoTitleInput').classList.toggle('disabled', !isEdit);
+      document.getElementById('pdfLinkInput').classList.toggle('disabled', !isEdit);
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById('userInfo').textContent = '';
+      backToSite();
+    }
+
+    function loginAdmin() {
+      const username = document.getElementById('username').value.trim();
+      const pass = document.getElementById('adminPassword').value;
+      const error = document.getElementById('loginError');
+      if (USERS[username] && USERS[username].pass === pass) {
+        loginUser(username, USERS[username].role);
+      } else {
+        error.textContent = "Invalid username or password!";
+      }
+    }
+
+    function loadVideoID() { return localStorage.getItem('youtubeVideoID') || null; }
+    function loadVideoFolders() {
+      const data = localStorage.getItem('videoFolders');
+      return data ? JSON.parse(data) : {};
+    }
+    function saveVideoFolders(folders) { localStorage.setItem('videoFolders', JSON.stringify(folders)); }
+    function getThumbnailUrl(videoID) { return `https://img.youtube.com/vi/${videoID}/mqdefault.jpg`; }
+
+    function updateVideo() {
+      const videoID = loadVideoID();
+      const iframe = document.getElementById('youtubeVideo');
+      const noVideoMessage = document.getElementById('noVideoMessage');
+      const videoFullscreenBtn = document.getElementById('videoFullscreenBtn');
+      const backToHomeBtn = document.getElementById('backToHomeBtn');
+      const pdfBtn = document.getElementById('pdfDownloadBtn');
+
+      if (videoID) {
+        iframe.src = `https://www.youtube.com/embed/${videoID}?enablejsapi=1&rel=0&fs=1`;
+        iframe.classList.remove('hidden');
+        noVideoMessage.classList.add('hidden');
+        videoFullscreenBtn.classList.remove('hidden');
+        backToHomeBtn.classList.remove('hidden');
+
+        const folders = loadVideoFolders();
+        let pdfLink = null;
+        Object.keys(folders).forEach(folderName => {
+          const video = folders[folderName].find(v => v.id === videoID);
+          if (video && video.pdfLink) pdfLink = video.pdfLink;
+        });
+
+        if (pdfLink) {
+          currentPdfLink = pdfLink;
+          pdfBtn.classList.remove('hidden');
+        } else {
+          currentPdfLink = null;
+          pdfBtn.classList.add('hidden');
+        }
+
+        loadPublicFolderList();
+      } else {
+        iframe.src = ''; 
+        iframe.classList.add('hidden'); 
+        noVideoMessage.classList.remove('hidden');
+        videoFullscreenBtn.classList.add('hidden');
+        backToHomeBtn.classList.add('hidden');
+        pdfBtn.classList.add('hidden');
+      }
+    }
+
+    function openPdfLink() {
+      if (currentPdfLink) window.open(currentPdfLink, '_blank');
+    }
+
+    function showVideoPage() {
+      document.getElementById('intro').classList.add('hidden');
+      document.getElementById('video-page').classList.remove('hidden');
+      updateVideo();
+      loadPublicFolderList();
+      loadPublicFolderVideos();
+    }
+
+    function backToHomePage() {
+      document.getElementById('video-page').classList.add('hidden');
+      document.getElementById('intro').classList.remove('hidden');
+      document.getElementById('adminLink').classList.remove('hidden');
+      const iframe = document.getElementById('youtubeVideo');
+      iframe.src = '';
+      document.getElementById('pdfDownloadBtn').classList.add('hidden');
+    }
+
+    function showAdmin() {
+      document.getElementById('intro').classList.add('hidden');
+      document.getElementById('video-page').classList.add('hidden');
+      document.getElementById('adminLink').classList.add('hidden');
+      document.getElementById('admin-panel').style.display = 'flex';
+    }
+
+    function backToSite() {
+      document.getElementById('admin-panel').style.display = 'none';
+      document.getElementById('intro').classList.remove('hidden');
+      document.getElementById('adminLink').classList.remove('hidden');
+      document.getElementById('adminControls').classList.add('hidden');
+      document.getElementById('loginError').textContent = '';
+      document.getElementById('username').value = '';
+      document.getElementById('adminPassword').value = '';
+      document.getElementById('videoList').classList.add('hidden');
+    }
+
+    function loadCurrentID() {
+      const savedID = localStorage.getItem('youtubeVideoID') || "Not set";
+      document.getElementById('currentID').textContent = savedID;
+      document.getElementById('videoID').value = savedID === "Not set" ? "" : savedID;
+    }
+
+    function saveVideoID() {
+      const videoID = document.getElementById('videoID').value.trim();
+      if (!videoID || !/^[A-Za-z0-9_-]{11}$/.test(videoID)) {
+        alert("Invalid YouTube Video ID! Must be 11 characters (e.g., dQw4w9WgXcQ)");
+        return;
+      }
+      localStorage.setItem('youtubeVideoID', videoID);
+      document.getElementById('currentID').textContent = videoID;
+      updateVideo();
+      alert(`Video ID "${videoID}" saved successfully!`);
+    }
+
+    function createFolder() {
+      const folderName = document.getElementById('newFolderName').value.trim();
+      if (!folderName) return alert("Enter folder name!");
+      const folders = loadVideoFolders();
+      if (folders[folderName]) return alert("Folder already exists!");
+      folders[folderName] = [];
+      saveVideoFolders(folders);
+      document.getElementById('newFolderName').value = '';
+      loadFolderList();
+      loadPublicFolderList();
+      alert("Folder created successfully!");
+    }
+
+    function deleteFolder() {
+      const folderSelect = document.getElementById('folderSelect');
+      const selectedFolder = folderSelect.value;
+      if (!selectedFolder) return alert("Select a folder to delete!");
+      if (!confirm(`Delete folder "${selectedFolder}"?`)) return;
+
+      const folders = loadVideoFolders();
+      delete folders[selectedFolder];
+      saveVideoFolders(folders);
+      folderSelect.value = '';
+      document.getElementById('videoList').classList.add('hidden');
+      document.getElementById('videoList').innerHTML = '';
+      loadFolderList();
+      loadPublicFolderList();
+      alert(`Folder "${selectedFolder}" deleted!`);
+    }
+
+    function loadFolderList() {
+      const folderSelect = document.getElementById('folderSelect');
+      const folders = loadVideoFolders();
+      folderSelect.innerHTML = '<option value="">Select Folder</option>';
+      Object.keys(folders).forEach(folderName => {
+        const option = document.createElement('option');
+        option.value = folderName;
+        option.textContent = folderName;
+        folderSelect.appendChild(option);
+      });
+    }
+
+    function loadPublicFolderList() {
+      const folderSelect = document.getElementById('publicFolderSelect');
+      const folders = loadVideoFolders();
+      folderSelect.innerHTML = '<option value="">Select Video Folder</option>';
+      Object.keys(folders).forEach(folderName => {
+        const option = document.createElement('option');
+        option.value = folderName;
+        option.textContent = folderName;
+        folderSelect.appendChild(option);
+      });
+
+      const currentID = loadVideoID();
+      if (currentID) {
+        let found = false;
+        Object.keys(folders).forEach(folderName => {
+          if (folders[folderName].some(v => v.id === currentID)) {
+            folderSelect.value = folderName;
+            found = true;
+          }
+        });
+        if (found) loadPublicFolderVideos();
+      }
+    }
+
+    function loadPublicFolderVideos() {
+      const folderSelect = document.getElementById('publicFolderSelect');
+      const selectedFolder = folderSelect.value;
+      const videoList = document.getElementById('publicVideoList');
+      const currentID = loadVideoID();
+
+      videoList.innerHTML = '';
+      videoList.classList.add('hidden');
+
+      if (!selectedFolder) {
+        videoList.innerHTML = '<div style="padding: 15px; text-align: center; color: #999;">Please select a folder to view videos.</div>';
+        videoList.classList.remove('hidden');
+        return;
+      }
+
+      const folders = loadVideoFolders();
+      const videos = folders[selectedFolder] || [];
+
+      if (videos.length === 0) {
+        videoList.innerHTML = '<div style="padding: 15px; text-align: center; color: #d32f2f;">No videos in this folder</div>';
+        videoList.classList.remove('hidden');
+        return;
+      }
+
+      videos.forEach(video => {
+        const item = document.createElement('div');
+        item.className = 'public-video-item';
+        if (video.id === currentID) item.classList.add('selected');
+
+        const playBtn = document.createElement('button');
+        playBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>`;
+        playBtn.title = "Play Video";
+        playBtn.onclick = (e) => { e.stopPropagation(); selectPublicVideo(video.id); };
+
+        const thumb = document.createElement('img');
+        thumb.src = getThumbnailUrl(video.id);
+        thumb.alt = 'Thumbnail';
+        thumb.className = 'video-thumb';
+        thumb.onerror = () => thumb.src = 'https://img.youtube.com/vi/invalid/mqdefault.jpg';
+
+        const text = document.createElement('span');
+        text.textContent = video.title || video.id;
+        text.style.flex = '1';
+
+        item.appendChild(playBtn);
+        item.appendChild(thumb);
+        item.appendChild(text);
+        item.onclick = (e) => {
+          if (e.target !== playBtn && !playBtn.contains(e.target)) {
+            selectPublicVideo(video.id);
+          }
+        };
+
+        videoList.appendChild(item);
+      });
+
+      videoList.classList.remove('hidden');
+    }
+
+    function selectPublicVideo(videoID) {
+      localStorage.setItem('youtubeVideoID', videoID);
+      updateVideo();
+      loadPublicFolderVideos();
+    }
+
+    function toggleVideoList() {
+      const videoList = document.getElementById('videoList');
+      videoList.classList.toggle('hidden');
+    }
+
+    function searchVideos() {
+      const searchQuery = document.getElementById('searchVideo').value.trim().toLowerCase();
+      const videoList = document.getElementById('videoList');
+      videoList.innerHTML = '';
+      const folders = loadVideoFolders();
+      
+      if (searchQuery) {
+        const results = [];
+        Object.keys(folders).forEach(folderName => {
+          folders[folderName].forEach(video => {
+            if (video.id.toLowerCase().includes(searchQuery) || (video.title && video.title.toLowerCase().includes(searchQuery))) {
+              results.push({ folder: folderName, video });
+            }
+          });
+        });
+        if (results.length === 0) {
+          videoList.innerHTML = '<div style="padding: 5px; color: #f00;">No videos found</div>';
+        } else {
+          results.forEach(({ folder, video }) => {
+            videoList.appendChild(createVideoItem(video, folder));
+          });
+        }
+        videoList.classList.remove('hidden');
+      } else {
+        const selectedFolder = document.getElementById('folderSelect').value;
+        if (selectedFolder) loadVideoList();
+        else videoList.classList.add('hidden');
+      }
+    }
+
+    function createVideoItem(video, folder = '') {
+      const item = document.createElement('div');
+      item.className = 'video-list-item';
+
+      const thumb = document.createElement('img');
+      thumb.src = getThumbnailUrl(video.id);
+      thumb.alt = 'Thumb';
+      thumb.className = 'video-thumb';
+      thumb.onerror = () => thumb.src = 'https://img.youtube.com/vi/invalid/hqdefault.jpg';
+
+      const text = document.createElement('span');
+      text.textContent = video.title ? `${video.title} (${video.id})` : video.id;
+      if (folder) text.textContent += ` (in ${folder})`;
+      if (video.pdfLink) {
+        text.innerHTML += ` <span style="color: #d32f2f; font-size: 0.8em;">[PDF]</span>`;
+      }
+      text.style.flex = '1';
+
+      const editBtn = document.createElement('button');
+      editBtn.textContent = 'Edit';
+      editBtn.className = 'admin-action-btn edit';
+      editBtn.onclick = (e) => {
+        e.stopPropagation();
+        const newTitle = prompt("Enter new title:", video.title || "");
+        const newPdfLink = prompt("Enter PDF Link (or leave empty):", video.pdfLink || "");
+        if (newTitle !== null || newPdfLink !== null) {
+          if (newTitle !== null) video.title = newTitle.trim() || null;
+          video.pdfLink = newPdfLink === null ? video.pdfLink : (newPdfLink.trim() || null);
+          saveVideoFolders(loadVideoFolders());
+          loadVideoList();
+          loadPublicFolderVideos();
+          updateVideo();
+        }
+      };
+
+      const deleteBtn = document.createElement('button');
+      deleteBtn.textContent = 'Delete';
+      deleteBtn.className = 'admin-action-btn';
+      deleteBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (confirm(`Delete video "${video.title || video.id}"?`)) {
+          const folders = loadVideoFolders();
+          const folderVideos = folders[folder];
+          const index = folderVideos.findIndex(v => v.id === video.id);
+          if (index !== -1) {
+            folderVideos.splice(index, 1);
+            saveVideoFolders(folders);
+            loadVideoList();
+            loadPublicFolderVideos();
+            if (loadVideoID() === video.id) {
+              localStorage.removeItem('youtubeVideoID');
+              updateVideo();
+            }
+            alert("Video deleted!");
+          }
+        }
+      };
+
+      item.appendChild(thumb);
+      item.appendChild(text);
+      item.appendChild(editBtn);
+      item.appendChild(deleteBtn);
+      item.onclick = (e) => {
+        if (e.target !== editBtn && e.target !== deleteBtn) {
+          selectVideo(video.id);
+        }
+      };
+      return item;
+    }
+
+    function loadVideoList() {
+      const folderSelect = document.getElementById('folderSelect');
+      const selectedFolder = folderSelect.value;
+      const videoList = document.getElementById('videoList');
+      videoList.innerHTML = '';
+      if (!selectedFolder) {
+        videoList.classList.add('hidden');
+        return;
+      }
+      const folders = loadVideoFolders();
+      const videos = folders[selectedFolder] || [];
+      if (videos.length === 0) {
+        videoList.innerHTML = '<div style="padding: 5px; color: #f00;">No videos in this folder</div>';
+      } else {
+        videos.forEach(video => {
+          videoList.appendChild(createVideoItem(video, selectedFolder));
+        });
+      }
+      videoList.classList.remove('hidden');
+    }
+
+    function addVideoToFolder() {
+      const folderSelect = document.getElementById('folderSelect');
+      const selectedFolder = folderSelect.value;
+      const newVideoID = document.getElementById('newVideoID').value.trim();
+      const videoTitle = document.getElementById('videoTitleInput').value.trim();
+      const pdfLink = document.getElementById('pdfLinkInput').value.trim();
+
+      if (!selectedFolder) return alert("Select a folder!");
+      if (!newVideoID) return alert("Enter YouTube Video ID!");
+
+      const folders = loadVideoFolders();
+      const exists = folders[selectedFolder].some(v => v.id === newVideoID);
+      if (exists) return alert("This video already exists in the folder!");
+
+      folders[selectedFolder].push({ 
+        id: newVideoID, 
+        title: videoTitle || null,
+        pdfLink: pdfLink || null 
+      });
+      saveVideoFolders(folders);
+      loadVideoList();
+      loadPublicFolderVideos();
+      document.getElementById('newVideoID').value = '';
+      document.getElementById('videoTitleInput').value = '';
+      document.getElementById('pdfLinkInput').value = '';
+      alert("Video added successfully!");
+    }
+
+    function selectVideo(videoID) {
+      document.getElementById('videoID').value = videoID;
+      saveVideoID();
+    }
+
+    function requestVideoFullscreen() {
+      const iframe = document.getElementById('youtubeVideo');
+      const func = iframe.requestFullscreen || iframe.webkitRequestFullscreen || iframe.msRequestFullscreen || iframe.mozRequestFullScreen;
+      if (func) func.call(iframe);
+    }
+
+    // Initialize
+    window.onload = function() {
+      checkAutoLogin();
+      loadCurrentID();
+      updateVideo();
+      loadPublicFolderList();
+    };
+  </script>
+</body>
+</html>
